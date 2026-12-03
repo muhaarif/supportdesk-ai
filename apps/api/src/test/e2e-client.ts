@@ -2,6 +2,13 @@
 export const E2E_BASE = process.env.E2E_BASE_URL;
 export const e2eDescribe = E2E_BASE ? describe : describe.skip;
 
+/**
+ * Per-test and per-hook timeout for e2e specs. Setup hooks create companies and users (argon2
+ * hashing) while other suites run in parallel; on a cold first run of a fresh clone that can take
+ * well over Jest's 5 s default, so allow two minutes.
+ */
+export const E2E_TIMEOUT_MS = 120_000;
+
 /** An address from 198.18.0.0/15, the range reserved for benchmark/test traffic. */
 export const randomTestIp = () =>
   `198.${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 256)}.${1 + Math.floor(Math.random() * 254)}`;

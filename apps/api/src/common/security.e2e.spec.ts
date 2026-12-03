@@ -2,9 +2,9 @@
  * End-to-end checks of API hardening: security headers and sign-up rate limiting.
  * Runs against a live API like the other e2e specs (E2E_BASE_URL).
  */
-import { call, e2eDescribe, E2E_BASE, PASSWORD, randomTestIp } from '../test/e2e-client';
+import { call, e2eDescribe, E2E_BASE, PASSWORD, randomTestIp, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
-jest.setTimeout(90_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 e2eDescribe('API hardening (e2e)', () => {
   it('sends security headers and hides the server framework', async () => {

@@ -2,9 +2,9 @@
  * End-to-end knowledge base checks against a running API + worker (see auth.e2e.spec.ts).
  * Publishing queues an embedding job; the worker chunks and embeds the article into pgvector.
  */
-import { addUser, call, e2eDescribe, registerCompany } from '../test/e2e-client';
+import { addUser, call, e2eDescribe, registerCompany, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
-jest.setTimeout(90_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 /** Polls an article until the worker has finished indexing it. */
 async function waitIndexed(token: string, id: string, timeoutMs = 30_000) {

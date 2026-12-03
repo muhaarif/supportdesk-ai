@@ -4,10 +4,10 @@
  *   docker build -f infra/docker/api.Dockerfile --target test -t supportdesk-api-test .
  *   docker run --rm --network supportdesk-ai_default -e E2E_BASE_URL=http://api:3000 supportdesk-api-test
  */
-import { call, e2eDescribe as suite, type Res } from '../test/e2e-client';
+import { call, e2eDescribe as suite, type Res, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
 // Real HTTP calls plus argon2 password hashing: allow more than Jest's 5 s default.
-jest.setTimeout(30_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 suite('auth, RBAC and tenant isolation (e2e)', () => {
   const run = Date.now().toString(36);

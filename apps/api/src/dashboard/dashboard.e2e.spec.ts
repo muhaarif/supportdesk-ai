@@ -1,9 +1,9 @@
 /**
  * End-to-end dashboard checks against a running API (see auth.e2e.spec.ts).
  */
-import { addUser, call, e2eDescribe, registerCompany } from '../test/e2e-client';
+import { addUser, call, e2eDescribe, registerCompany, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
-jest.setTimeout(90_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 e2eDescribe('dashboard (e2e)', () => {
   const run = Date.now().toString(36);

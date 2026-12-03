@@ -2,9 +2,9 @@
  * End-to-end AI assistant checks against a running API + worker (see auth.e2e.spec.ts).
  * With no OPENAI_API_KEY the worker uses the offline fallback; the flow is identical.
  */
-import { addUser, call, e2eDescribe, registerCompany } from '../test/e2e-client';
+import { addUser, call, e2eDescribe, registerCompany, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
-jest.setTimeout(120_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 async function poll(token: string, path: string, done: (body: any) => boolean, timeoutMs = 30_000) {
   const start = Date.now();

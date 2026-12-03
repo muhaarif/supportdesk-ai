@@ -3,9 +3,9 @@
  * Covers creation, per-company numbering, RBAC, customer privacy, assignment, status rules,
  * comments/internal notes, search, filters and pagination.
  */
-import { addUser, call, e2eDescribe, registerCompany } from '../test/e2e-client';
+import { addUser, call, e2eDescribe, registerCompany, E2E_TIMEOUT_MS } from '../test/e2e-client';
 
-jest.setTimeout(60_000);
+jest.setTimeout(E2E_TIMEOUT_MS);
 
 e2eDescribe('tickets (e2e)', () => {
   const run = Date.now().toString(36);

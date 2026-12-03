@@ -230,3 +230,5 @@ start-up and refuses to run with missing or placeholder secrets. Key ones: `OPEN
 8. **AI quality:** evaluation set for retrieval and drafts, hybrid search (full-text + vectors),
    re-ranking, configurable embedding dimensions, streaming responses.
 9. **Product:** attachments, tags, SLAs and escalation, saved views, CSV export.
+#   s u p p o r t d e s k - a i  
+ 

@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Tests are compiled file-by-file (no cross-file type-check): much faster, and the
+    // production build (tsconfig.build.json) still type-checks everything.
+    "isolatedModules": true
+  }
+}

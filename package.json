@@ -1,0 +1,17 @@
+{
+  "name": "supportdesk-ai",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.12.3",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "dev:api": "pnpm --filter @supportdesk/api dev",
+    "dev:worker": "pnpm --filter @supportdesk/api dev:worker",
+    "dev:web": "pnpm --filter @supportdesk/web dev",
+    "db:migrate": "pnpm --filter @supportdesk/api db:migrate"
+  }
+}

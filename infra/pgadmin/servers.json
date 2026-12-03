@@ -1,0 +1,24 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "SupportDesk (owner, sees all companies)",
+      "Group": "SupportDesk AI",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "supportdesk",
+      "Username": "postgres",
+      "SSLMode": "disable",
+      "Comment": "Database owner: bypasses row-level security, so every company's rows are visible. Password = POSTGRES_PASSWORD in .env."
+    },
+    "2": {
+      "Name": "SupportDesk (app_user, RLS applies)",
+      "Group": "SupportDesk AI",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "supportdesk",
+      "Username": "app_user",
+      "SSLMode": "disable",
+      "Comment": "The API's own role: row-level security applies. Run  SELECT set_config('app.tenant_id', '<tenant id>', false);  to see one company's rows. Password = APP_DB_PASSWORD in .env."
+    }
+  }
+}

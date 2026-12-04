@@ -28,7 +28,7 @@ OpenAI (with an automatic offline fallback) · Docker Compose · nginx
 | 6 | AI summaries and suggested responses | Queued generation, content-hash cache, replies grounded in and citing KB articles, PII masking, prompt-injection guards |
 | 7 | Admin dashboard | KPIs, 30-day created vs resolved chart, status/priority breakdowns, team workload, AI usage |
 | 8 | Docker setup | One `docker compose up`: postgres, redis, migrate, api, worker, web (+ optional pgAdmin, RedisInsight) |
-| 9 | API docs and automated tests | Swagger + `docs/API.md`; 82 API tests (unit + end-to-end), 5 web tests, 29-check smoke test |
+| 9 | API docs and automated tests | Swagger + `docs/API.md`; 82 API tests (unit + end-to-end), 6 web tests, 29-check smoke test |
 
 ## Architecture at a glance
 
@@ -44,7 +44,9 @@ flowchart LR
 ```
 
 The API and the worker are one NestJS codebase run as two processes; slow AI work goes through a
-BullMQ queue. Details and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+BullMQ queue. It is a layered modular monolith (controller → service → database per feature), with
+ports and adapters for the AI vendor and framework-free domain rules in `packages/shared`; it is not
+a strict Clean Architecture. Details and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Quick start
 
@@ -68,7 +70,7 @@ docker compose run --rm migrate node dist/db/seed.js
 
 | URL | What |
 | --- | --- |
-| http://localhost:8080 | Web app |
+| http://localhost:8080 | Web app (staff start on the Dashboard, customers on their tickets) |
 | http://localhost:8080/api/docs | Swagger UI (interactive API docs) |
 | http://localhost:8080/api/v1/health | Health check (database + Redis) |
 | http://localhost:5050, http://localhost:5540 | pgAdmin, RedisInsight (`docker compose --profile tools up -d`) |
@@ -114,7 +116,7 @@ No local Node needed; tests run in Docker against the running stack:
 docker build -f infra/docker/api.Dockerfile --target test -t supportdesk-api-test .
 docker run --rm --network supportdesk-ai_default -e E2E_BASE_URL=http://api:3000 supportdesk-api-test
 
-# Web: 5 component tests
+# Web: 6 component tests
 docker build -f infra/docker/web.Dockerfile --target test -t supportdesk-web-test .
 docker run --rm supportdesk-web-test
 

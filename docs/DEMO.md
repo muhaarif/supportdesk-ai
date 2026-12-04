@@ -20,14 +20,14 @@ profiles or windows ready: **Acme admin**, **Acme agent** (`agnes@acme.example`)
 | # | Show | Requirement |
 | --- | --- | --- |
 | 1 | `docker compose ps`: postgres, redis, migrate (exited 0), api, worker, web; all ports on 127.0.0.1 | 8 Docker |
-| 2 | Log in as the **customer**: "My tickets" shows only Carl's tickets; no Dashboard link | 2 RBAC |
+| 2 | Log in as the **customer**: lands on "My tickets", which shows only Carl's tickets; no Dashboard link | 2 RBAC |
 | 3 | Customer: **New ticket** "My card payment was declined". Related help articles appear while typing; submit | 3, 5 |
 | 4 | **Agent**: ticket list, filter *Unassigned*, search `declined`, open the new ticket | 4 |
 | 5 | Agent: **Assign to me**, reply, add an **internal note**, set *Waiting on customer*; history updates | 4 |
 | 6 | Agent: **Summarize** and **Suggest reply** in the AI panel; show cited article and "Use this reply" | 6 |
 | 7 | Customer: refresh: sees the reply but **not** the internal note; replies; ticket returns to *In progress* | 2, 4 |
 | 8 | **Admin**: Knowledge base: create and publish an article; it goes *Indexing…* → *Searchable* | 5 |
-| 9 | Admin: **Dashboard**: KPIs, 30-day chart, workload, AI usage | 7 |
+| 9 | Admin: **Dashboard** (first menu item; staff land here after login): KPIs, 30-day chart, workload, AI usage | 7 |
 | 10 | Swagger at `/api/docs`; `docs/API.md`; run the tests (below) | 9 |
 | 11 | Isolation: log in as `admin@globex.example`: none of Acme's data; pgAdmin as `app_user` returns 0 rows until `set_config('app.tenant_id', …)` | 1 |
 
@@ -47,6 +47,33 @@ Three layers. The company id comes only from the verified JWT. Every query runs 
 transaction. PostgreSQL row-level security (`migrations/0001_init.sql`, forced on all 10 tenant
 tables) only exposes matching rows, and the API connects as `app_user`, which can't bypass RLS. So a
 missing `WHERE` clause can't leak data. Tests: `tickets.e2e.spec.ts`, `kb.e2e.spec.ts`, `dashboard.e2e.spec.ts`.
+
+**Is this Clean Architecture?**
+No: it's a layered modular monolith (controller → service → database), and services query
+PostgreSQL directly through Drizzle. Clean Architecture ideas are used where they pay off: the AI
+vendor sits behind the `LlmProvider` port with OpenAI and offline adapters, domain rules such as
+`canTransition()` are framework-free in `packages/shared`, Zod validates every input at the boundary,
+and RLS enforces tenant isolation below the code. Moving further would mean repository interfaces
+per feature and use-case classes tested with in-memory repositories (`docs/ARCHITECTURE.md`,
+"Architecture style").
+
+**Why is it a modular monolith?**
+Monolith: one codebase (`apps/api`) built and released together, one PostgreSQL database, and
+features calling each other in-process. The worker is the same build with a different entry point
+(`worker.ts`), not a separate service. Modular: each feature (`auth`, `users`, `tickets`, `kb`,
+`assist`, `dashboard`, `ai`) is its own NestJS module with the same controller → service → DTO shape
+and explicit imports and exports; shared infrastructure (`db`, `redis`, `queue`) is provided once, and
+domain rules live framework-free in `packages/shared`.
+
+**Monolith or microservices: which is better here?**
+The modular monolith. Microservices solve team-scaling and independent-deployment problems this
+project doesn't have. The data is tightly linked per tenant, so one database keeps one transaction and
+one set of RLS policies; split across services, every tenant check and join becomes a network call and
+each service has to get isolation right on its own. The one part with different scaling needs, the AI
+work, already runs in a separate worker over BullMQ and scales by adding workers. Microservices would
+make sense with several teams shipping independently, a part needing very different scaling or
+technology (for example GPU embeddings), physically separated enterprise tenants, or a database
+bottleneck. The split order then: `ai`/`assist` first (already queue-based), then knowledge-base search.
 
 **Why shared schema instead of a database per tenant?**
 One migration path, one connection pool, works for thousands of tenants, and the database enforces
@@ -97,7 +124,7 @@ login, sign-up and AI rate limits, Zod validation on every input. See the securi
 `docs/ARCHITECTURE.md`.
 
 **How is it tested?**
-82 API tests (40 unit, 42 end-to-end against the running stack), 5 web tests, a 29-check smoke test on
+82 API tests (40 unit, 42 end-to-end against the running stack), 6 web tests, a 29-check smoke test on
 the demo data. End-to-end tests create their own companies, so they don't depend on existing data.
 
 **What would you do next?**

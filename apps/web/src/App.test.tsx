@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -14,7 +14,10 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  cleanup(); // unmount the previous test's app, so its links don't leak into the next test
+  vi.restoreAllMocks();
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -69,11 +72,11 @@ function renderAt(path: string) {
 }
 
 describe('App', () => {
-  it('shows service status and login links when signed out', async () => {
+  it('sends a signed-out visitor from the start page to the login form', async () => {
     mockApi(null);
     renderAt('/');
-    expect(await screen.findByText('PostgreSQL: ok')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Log in' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Register' })).toBeTruthy();
   });
 
   it('redirects a signed-out visitor from a protected page to the login form', async () => {
@@ -82,12 +85,22 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy();
   });
 
-  it('restores the session from the refresh cookie and hides the dashboard from customers', async () => {
+  it('restores the session from the refresh cookie and starts a customer on their tickets', async () => {
     mockApi('customer');
     renderAt('/');
-    expect(await screen.findByText(/Welcome,/)).toBeTruthy();
-    expect(screen.getByText('Acme')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'My tickets' })).toBeTruthy();
+    expect(screen.getByText('ada@acme.test · acme')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
+  });
+
+  it('starts staff on the dashboard, first in the menu', async () => {
+    mockApi('agent');
+    renderAt('/');
+    expect(await screen.findByText('My queue')).toBeTruthy();
+    const menu = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(menu.slice(0, 3)).toEqual(['Dashboard', 'Tickets', 'Knowledge base']);
+    expect(menu).not.toContain('Home');
   });
 
   it('blocks a customer from the dashboard page', async () => {

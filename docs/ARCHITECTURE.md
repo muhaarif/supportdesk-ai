@@ -28,7 +28,7 @@ flowchart LR
 
 | Component | Responsibility |
 | --- | --- |
-| **web** (React, Vite, TanStack Query, Tailwind, Recharts) | UI; keeps the access token in memory; calls the API on the same origin |
+| **web** (React, Vite, TanStack Query, Tailwind, Recharts) | UI; keeps the access token in memory; calls the API on the same origin. Menu: Dashboard (staff only), Tickets, Knowledge base; `/` sends staff to the dashboard, customers to their tickets, and signed-out visitors to the login page |
 | **nginx** | Serves the built SPA, forwards `/api/` to the API, sets CSP and other security headers |
 | **api** (NestJS) | Authentication, authorisation, validation, business rules, Swagger |
 | **worker** (same code, `worker.ts`) | Slow work off the request path: chunking and embedding articles, generating summaries and reply drafts |
@@ -41,6 +41,26 @@ flowchart LR
 Each feature is a NestJS module with the same shape: `*.controller.ts` (routes, roles, validation,
 Swagger) → `*.service.ts` (logic and queries) with `*.dto.ts` (Zod schemas). Infrastructure modules
 (`db`, `redis`, `queue`, `ai`, `auth`) are global.
+
+### Architecture style
+
+This is a **layered modular monolith**, not a strict Clean Architecture. Each feature runs
+controller → service → database, and services query PostgreSQL directly through Drizzle; there
+are no separate use-case classes or repository interfaces. Clean Architecture ideas are applied
+where they pay off:
+
+- **Ports and adapters for the AI vendor:** features depend on the `LlmProvider` interface
+  (`ai/llm-provider.ts`); OpenAI and the offline stand-in are interchangeable adapters behind `AiRouter`.
+- **Framework-free domain rules:** roles, statuses and the status-transition rules (`canTransition`)
+  live in `packages/shared`, plain TypeScript shared by the API and tests.
+- **Validation at the boundary:** Zod DTOs check every input before it reaches a service.
+- **Isolation in the database:** tenant isolation is enforced by row-level security, not by service code.
+
+**Why:** for this size, repository and use-case layers would add indirection without much benefit,
+and the most important rule (tenant isolation) is already enforced below the code. **Path to Clean
+Architecture:** a repository interface per feature (e.g. `TicketRepository`) with a Drizzle
+implementation, service logic moved into use-case classes that depend only on those interfaces, and
+use cases unit-tested with in-memory repositories.
 
 ```
 src/
@@ -144,6 +164,7 @@ sequenceDiagram
 | --- | --- | --- |
 | NestJS | Express, Fastify | Modules, DI and guards map directly to RBAC and feature boundaries; Swagger from decorators |
 | Modular monolith + worker | Microservices | Simpler to build, test and run; module boundaries keep a later split possible |
+| Layered feature modules (controller → service → DB) | Clean Architecture (use cases + repository interfaces) | Less indirection at this size; ports and adapters used where vendors change (AI) |
 | Shared schema + RLS | Schema/DB per tenant | Scales to many tenants with one migration path; isolation enforced by the database |
 | Drizzle ORM + hand-written SQL migrations | Prisma, TypeORM | Native pgvector type; RLS policies, triggers and indexes stay explicit in SQL |
 | pgvector in PostgreSQL | Separate vector DB | One datastore, transactional with the rest, tenant-isolated by the same RLS |
